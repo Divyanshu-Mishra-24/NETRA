@@ -217,21 +217,19 @@ Configure the values required by your implementation, including:
 
 Never commit `.env`, database credentials, cloud keys, or LLM API keys.
 
-### 3. Start the local stack
+### 3. Start the local stack on Windows
 
-```bash
-docker compose up --build
+Install Python 3, Node.js (including npm), and Docker Desktop, then start Docker Desktop. From the repository root, run:
+
+```bat
+start_netra.bat
 ```
 
-Once the services are healthy, open the frontend URL defined in `docker-compose.yml`. The FastAPI documentation is available from the backend at `/docs`.
+The launcher starts Neo4j in a Docker container, installs backend/frontend dependencies when needed, starts FastAPI and Vite in separate command windows, and opens the frontend at `http://127.0.0.1:5173`. The API docs are at `http://127.0.0.1:8000/docs`; Neo4j Browser is at `http://127.0.0.1:7474`. The launcher uses the local development Neo4j credentials configured in the project.
 
-### 4. Stop the stack
+Keep the backend and frontend command windows open while using NETRA. Close them to stop the app processes. The Neo4j container stays running and its data persists in the `netra-neo4j-data` Docker volume.
 
-```bash
-docker compose down
-```
-
-Add `-v` only when you intentionally want to remove local database volumes and reset stored data.
+The current `compose.yaml` does not define services, so use the batch launcher on Windows rather than `docker compose up`.
 
 ## Development and Testing
 

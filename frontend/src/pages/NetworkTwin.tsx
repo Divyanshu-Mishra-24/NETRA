@@ -109,6 +109,7 @@ export default function NetworkTwin() {
   const [assetFormError, setAssetFormError] = useState<string | null>(null);
   const [connectionFormMessage, setConnectionFormMessage] = useState<string | null>(null);
   const [connectionFormError, setConnectionFormError] = useState<string | null>(null);
+  const [activeDrawer, setActiveDrawer] = useState<'asset' | 'connection' | 'details' | null>(null);
 
   const loadGraph = useCallback(async (showRefreshing = false) => {
     if (showRefreshing) {
@@ -312,267 +313,124 @@ export default function NetworkTwin() {
   };
 
   return (
-    <main className="twin-shell">
-      <header className="twin-header">
-        <a className="brand" href="#home"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><span>NETRA</span></a>
-        <a className="back-link" href="#home">← Back to environments</a>
-      </header>
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand"><a className="brand" href="#home"><span className="brand-mark"><i/><i/><i/></span><span className="brand-word">NETRA</span></a></div>
+        <nav className="sidebar-nav" aria-label="Primary">
+          <div><p className="nav-section-label">Environment</p><div className="nav-list">
+            <a className="nav-link" href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg><span>Home</span></a>
+            <a className="nav-link active" href="#network-twin"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Network Twin</span></a>
+            <a className="nav-link" href="#cloud-twin"><svg viewBox="0 0 24 24"><path d="M7 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0 0 10z"/></svg><span>Cloud Twin</span></a>
+          </div></div>
+        </nav>
+        <div className="sidebar-footer">NETRA<br/>Digital Twin</div>
+      </aside>
 
-      <section className="twin-main" aria-labelledby="network-title">
-        <div className="twin-intro">
-          <p className="eyebrow">Network twin / live model</p>
-          <h1 id="network-title">Network <em>topology.</em></h1>
-          <p>Live cyber infrastructure digital twin backed by Neo4j. Explore assets, inspect details, and update the graph through the NETRA backend.</p>
-        </div>
-
-        <div className="twin-toolbar">
-          <div className="health" role="status" aria-live="polite">
-            <span className={`status-dot ${loadState === 'error' ? 'error' : ''}`} />
-            <span>Topology status</span>
-            <b>{statsLabel}</b>
-          </div>
-          <div className="toolbar-actions">
-            <span className="api-hint">API: {API_BASE_URL}</span>
-            <button type="button" className="secondary-btn" onClick={() => void loadGraph(true)} disabled={isRefreshing || loadState === 'loading'}>
-              {isRefreshing ? 'Refreshing…' : 'Refresh graph'}
-            </button>
-          </div>
-        </div>
-        {riskSummary ? (
-          <section className="risk-summary" aria-label="Infrastructure risk summary">
-            <span><b>{riskSummary.total_assets}</b> assets</span>
-            <span><b>{riskSummary.distinct_associated_cves}</b> distinct CVEs</span>
-            <span><b>{riskSummary.confirmed_vulnerability_assets}</b> confirmed-vulnerability assets</span>
-            <span><b>{riskSummary.high_risk_assets}</b> high</span>
-            <span><b>{riskSummary.medium_risk_assets}</b> medium</span>
-            <span><b>{riskSummary.low_risk_assets}</b> low</span>
-            <span><b>{riskSummary.unknown_risk_assets}</b> unknown risk</span>
-            <span>Overall <b className={`risk-summary-level ${riskSummary.overall_infrastructure_risk}`}>{riskSummary.overall_infrastructure_risk}</b></span>
-          </section>
-        ) : null}
-
-        <section className="graph-workspace" aria-label="Network topology workspace">
-          <div className="graph-panel">
-            {loadState === 'loading' ? (
-              <div className="state-panel loading">
-                <h2>Loading network topology…</h2>
-                <p>Fetching live assets and connections from the NETRA backend.</p>
-              </div>
-            ) : null}
-
-            {loadState === 'error' ? (
-              <div className="state-panel error" role="alert">
-                <h2>Unable to load topology</h2>
-                <p>{errorMessage || 'The backend is unavailable.'}</p>
-                <p className="state-help">Ensure the FastAPI backend is running, Neo4j is reachable, and the inventory has been imported.</p>
-                <button type="button" className="primary-btn" onClick={() => void loadGraph()}>Retry</button>
-              </div>
-            ) : null}
-
-            {loadState === 'empty' ? (
-              <div className="state-panel empty">
-                <h2>No topology data found</h2>
-                <p>The Neo4j digital twin is reachable but contains no network assets yet. Run the infrastructure importer or add an asset below.</p>
-              </div>
-            ) : null}
-
-            {loadState === 'ready' ? (
-              <InfrastructureGraph
-                nodes={nodes}
-                edges={edges}
-                selectedAssetId={selectedAssetId}
-                onSelectAsset={setSelectedAssetId}
-                highlightedNodeIds={highlightNodeIds}
-                highlightedEdgeIds={highlightEdgeIds}
-                highlightActive={highlightActive}
-              />
-            ) : null}
+      <div className="workspace">
+        <header className="workspace-header">
+          <div className="workspace-breadcrumb">Infrastructure / <b>Network Twin</b></div>
+          <div className="system-status"><span className="status-dot"/>Systems Online</div>
+        </header>
+        <section className="workspace-main" aria-labelledby="network-title">
+          <div className="page-heading">
+            <div><p className="eyebrow">Cybersecurity digital twin</p><h1 id="network-title">Network Topology</h1><p>Live digital twin of your on-premise infrastructure. Visualize assets, relationships, exposure, vulnerabilities and potential attack paths.</p></div>
+            <div className="header-actions"><button type="button" className="secondary-btn" onClick={() => void loadGraph(true)} disabled={isRefreshing || loadState === 'loading'}>{isRefreshing ? 'Refreshing…' : 'Refresh graph'}</button></div>
           </div>
 
-          <AssetPanel
-            asset={selectedAsset}
-            onClose={() => setSelectedAssetId(null)}
-            onAssetUpdated={() => void loadGraph(true)}
-          />
-        </section>
-
-        <section className="attack-analysis" aria-label="Attack Path Analysis">
-          <div className="action-card-header">
-            <p className="eyebrow">Hypothetical graph analysis</p>
-            <h2>Attack Path Analysis</h2>
-            <p>Deterministic directed reachability and compromise propagation. Results are not proof of exploitation.</p>
-          </div>
-          <div className="attack-controls">
-            <form className="twin-form" onSubmit={analyzeAttackPaths}>
-              <div className="form-grid">
-                <label>
-                  <span>Entry asset</span>
-                  <select value={entryAssetId} onChange={(event) => setEntryAssetId(event.target.value)} required>
-                    <option value="">Select entry asset</option>
-                    {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} ({asset.id})</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span>Target asset</span>
-                  <select value={targetAssetId} onChange={(event) => setTargetAssetId(event.target.value)} required>
-                    <option value="">Select target asset</option>
-                    {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} ({asset.id})</option>)}
-                  </select>
-                </label>
-              </div>
-              <button type="submit" className="primary-btn" disabled={attackBusy || assets.length < 2}>
-                {attackBusy ? 'Analyzing…' : 'Analyze Attack Paths'}
-              </button>
-            </form>
-
-            <form className="twin-form" onSubmit={runCompromiseSimulation}>
-              <label>
-                <span>Hypothetical compromised starting asset</span>
-                <select value={simulationAssetId} onChange={(event) => setSimulationAssetId(event.target.value)} required>
-                  <option value="">Select starting asset</option>
-                  {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} ({asset.id})</option>)}
-                </select>
-              </label>
-              <button type="submit" className="secondary-btn" disabled={attackBusy || assets.length === 0}>
-                {attackBusy ? 'Simulating…' : 'Simulate Compromise'}
-              </button>
-            </form>
-
-            <button type="button" className="secondary-btn" onClick={resetAttackHighlight}>Reset Highlight</button>
-          </div>
-
-          {attackError ? <p className="form-message error" role="alert">{attackError}</p> : null}
-
-          {attackPaths ? (
-            <div className="attack-results">
-              <h3>Entry: {attackPaths.entry_asset} → Target: {attackPaths.target_asset}</h3>
-              {attackPaths.path_count === 0 ? (
-                <p>No eligible path exists between the selected assets under the current connection constraints.</p>
-              ) : (
-                <>
-                  <p>{attackPaths.path_count} possible path(s). Shortest: {attackPaths.shortest_path || 'none'}.</p>
-                  <div className="path-list">
-                    {attackPaths.paths.map((path) => (
-                      <button
-                        type="button"
-                        key={path.path_id}
-                        className={`path-card${selectedPathId === path.path_id ? ' selected' : ''}`}
-                        onClick={() => selectAttackPath(path.path_id)}
-                      >
-                        <strong>{path.path_id} — {path.hop_count} hop(s) — risk {path.path_risk}/100</strong>
-                        <span>{path.asset_names.join(' → ')}</span>
-                        <small>{path.explanation}</small>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          ) : null}
-
-          {propagation ? (
-            <div className="propagation-results">
-              <h3>Hypothetical compromise from {propagation.starting_asset}</h3>
-              <p><b>{propagation.total_affected_assets}</b> affected assets • depth {propagation.propagation_depth} • aggregate risk {propagation.aggregate_risk}/100</p>
-              <p>Highest-risk affected asset: {propagation.highest_risk_asset_name} ({propagation.highest_risk_asset})</p>
-              <p>Propagation order: {propagation.propagation_order.join(' → ')}</p>
-              <p>{propagation.explanation}</p>
-              <small>{propagation.assumptions.join(' ')}</small>
-            </div>
-          ) : null}
-        </section>
-
-        <section className="twin-actions" aria-label="Network twin actions">
-          <article className="action-card">
-            <div className="action-card-header">
-              <p className="eyebrow">Update twin</p>
-              <h2>Add asset</h2>
-              <p>Create a new infrastructure asset in Neo4j.</p>
-            </div>
-            <form className="twin-form" onSubmit={handleAssetSubmit}>
-              <div className="form-grid">
-                <label><span>ID *</span><input value={assetForm.id} onChange={(e) => setAssetForm({ ...assetForm, id: e.target.value })} placeholder="web-02" required /></label>
-                <label><span>Name *</span><input value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} placeholder="Secondary Web Server" required /></label>
-                <label><span>Type *</span><input value={assetForm.type} onChange={(e) => setAssetForm({ ...assetForm, type: e.target.value })} placeholder="web_server" required /></label>
-                <label><span>IP address</span><input value={assetForm.ip} onChange={(e) => setAssetForm({ ...assetForm, ip: e.target.value })} placeholder="10.0.1.20" /></label>
-                <label><span>Operating system</span><input value={assetForm.os} onChange={(e) => setAssetForm({ ...assetForm, os: e.target.value })} placeholder="Ubuntu 24.04" /></label>
-                <label><span>Ports (comma-separated)</span><input value={assetForm.ports} onChange={(e) => setAssetForm({ ...assetForm, ports: e.target.value })} placeholder="80, 443" /></label>
-                <label><span>Exposure</span><input value={assetForm.exposure} onChange={(e) => setAssetForm({ ...assetForm, exposure: e.target.value })} placeholder="public / internal / private" /></label>
-                <label><span>Criticality</span><input value={assetForm.criticality} onChange={(e) => setAssetForm({ ...assetForm, criticality: e.target.value })} placeholder="low / medium / high / critical" /></label>
-              </div>
-              {assetFormError ? <p className="form-message error" role="alert">{assetFormError}</p> : null}
-              {assetFormMessage ? <p className="form-message success">{assetFormMessage}</p> : null}
-              <button type="submit" className="primary-btn" disabled={assetSubmitting}>{assetSubmitting ? 'Adding asset…' : 'Add asset'}</button>
-            </form>
-          </article>
-
-          <article className="action-card">
-            <div className="action-card-header">
-              <p className="eyebrow">Update twin</p>
-              <h2>Create connection</h2>
-              <p>Add a directed connection between existing assets.</p>
-            </div>
-            <form className="twin-form" onSubmit={handleConnectionSubmit}>
-              <div className="form-grid">
-                <label>
-                  <span>Source asset *</span>
-                  <select value={connectionForm.source} onChange={(e) => setConnectionForm({ ...connectionForm, source: e.target.value })} required>
-                    <option value="">Select source</option>
-                    {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} ({asset.id})</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span>Target asset *</span>
-                  <select value={connectionForm.target} onChange={(e) => setConnectionForm({ ...connectionForm, target: e.target.value })} required>
-                    <option value="">Select target</option>
-                    {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} ({asset.id})</option>)}
-                  </select>
-                </label>
-                <label><span>Protocol</span><input value={connectionForm.protocol} onChange={(e) => setConnectionForm({ ...connectionForm, protocol: e.target.value })} placeholder="tcp" /></label>
-                <label><span>Port</span><input value={connectionForm.port} onChange={(e) => setConnectionForm({ ...connectionForm, port: e.target.value })} placeholder="443" inputMode="numeric" /></label>
-                <label>
-                  <span>Allowed</span>
-                  <select value={connectionForm.allowed} onChange={(e) => setConnectionForm({ ...connectionForm, allowed: e.target.value })}>
-                    <option value="true">Allowed</option>
-                    <option value="false">Denied</option>
-                    <option value="unknown">Unknown</option>
-                  </select>
-                </label>
-                <label className="span-2"><span>Evidence</span><input value={connectionForm.evidence} onChange={(e) => setConnectionForm({ ...connectionForm, evidence: e.target.value })} placeholder="Firewall rule / compose network / security group" /></label>
-              </div>
-              {connectionFormError ? <p className="form-message error" role="alert">{connectionFormError}</p> : null}
-              {connectionFormMessage ? <p className="form-message success">{connectionFormMessage}</p> : null}
-              <button type="submit" className="primary-btn" disabled={connectionSubmitting || assets.length < 2}>
-                {connectionSubmitting ? 'Creating connection…' : 'Create connection'}
-              </button>
-              {assets.length < 2 ? <p className="form-help">Add at least two assets to create a connection.</p> : null}
-            </form>
-          </article>
-        </section>
-
-        <section className="asset-list" aria-label="Asset inventory">
-          <div className="inventory-heading"><span>Asset inventory</span><span>Exposure</span><span>Criticality</span></div>
-          {assets.length === 0 ? (
-            <div className="inventory-empty">No assets to display.</div>
+          {riskSummary ? (
+            <section className="summary-grid" aria-label="Infrastructure risk summary">
+              <article className="metric-card"><span className="metric-label">Total assets</span><strong className="metric-value">{riskSummary.total_assets}</strong></article>
+              <article className="metric-card"><span className="metric-label">Connections</span><strong className="metric-value">{edges.length}</strong></article>
+              <article className="metric-card"><span className="metric-label">Distinct CVEs</span><strong className="metric-value">{riskSummary.distinct_associated_cves}</strong></article>
+              <article className="metric-card"><span className="metric-label">Confirmed exposure</span><strong className="metric-value">{riskSummary.confirmed_vulnerability_assets}</strong></article>
+              <article className={`metric-card risk-${riskSummary.overall_infrastructure_risk}`}><span className="metric-label">Overall risk</span><strong className="metric-value">{riskSummary.overall_infrastructure_risk}<small> / tier</small></strong></article>
+            </section>
           ) : (
-            assets.map((asset) => (
-              <button
-                type="button"
-                className={`inventory-row inventory-row-button${selectedAssetId === asset.id ? ' selected' : ''}`}
-                key={asset.id}
-                onClick={() => setSelectedAssetId(asset.id)}
-              >
-                <span>
-                  <b>{asset.name}</b>
-                  <small>{asset.id} • {asset.type} • IP: {asset.ip || 'N/A'} • Ports: {formatPorts(asset.ports)}</small>
-                </span>
-                <span>{asset.exposure || 'N/A'}</span>
-                <span className={`criticality ${(asset.criticality || 'unknown').toLowerCase()}`}>{asset.criticality || 'Unknown'}</span>
-              </button>
-            ))
+            <section className="summary-grid"><article className="metric-card"><span className="metric-label">Total assets</span><strong className="metric-value">{assets.length}</strong></article><article className="metric-card"><span className="metric-label">Connections</span><strong className="metric-value">{edges.length}</strong></article></section>
           )}
+
+          <section className="graph-workspace" aria-label="Network topology workspace">
+            <div className="graph-panel">
+              {loadState === 'loading' ? <div className="state-panel"><h2>Loading topology</h2><p>Fetching live assets and connections from the NETRA backend.</p></div> : null}
+              {loadState === 'error' ? <div className="state-panel error" role="alert"><h2>Unable to load topology</h2><p>{errorMessage || 'The backend is unavailable.'}</p><p className="state-help">Ensure FastAPI is running and Neo4j is reachable.</p><button type="button" className="primary-btn" onClick={() => void loadGraph()}>Retry</button></div> : null}
+              {loadState === 'empty' ? <div className="state-panel"><h2>No topology data found</h2><p>The Neo4j digital twin is reachable but contains no network assets yet.</p></div> : null}
+              {loadState === 'ready' ? <InfrastructureGraph nodes={nodes} edges={edges} selectedAssetId={selectedAssetId} onSelectAsset={setSelectedAssetId} highlightedNodeIds={highlightNodeIds} highlightedEdgeIds={highlightEdgeIds} highlightActive={highlightActive}/> : null}
+            </div>
+            <aside className="quick-actions">
+              <h2>Quick actions</h2>
+              <button type="button" className="quick-action crimson" onClick={() => setActiveDrawer('asset')}><strong>+ Add Asset</strong><span>Create infrastructure node</span></button>
+              <button type="button" className="quick-action violet" onClick={() => setActiveDrawer('connection')}><strong>Create Connection</strong><span>Add directed relationship</span></button>
+              <button type="button" className="quick-action" onClick={() => setActiveDrawer('details')} disabled={!selectedAsset}><strong>Asset Details</strong><span>{selectedAsset ? 'View risk, CVEs and NVD' : 'Select an asset first'}</span></button>
+              <button type="button" className="quick-action" onClick={() => { window.location.hash = 'network-analysis'; }}><strong>Analyze Infrastructure</strong><span>Open network analysis</span></button>
+            </aside>
+          </section>
+
+          {selectedAsset ? (
+            <section className="asset-preview-strip" aria-label="Selected asset preview">
+              <span>Asset<strong>{selectedAsset.name}</strong></span><span>Asset ID<strong>{selectedAsset.id}</strong></span><span>IP address<strong>{selectedAsset.ip || 'N/A'}</strong></span><span>Exposure<strong>{selectedAsset.exposure || 'unknown'}</strong></span><span>Criticality<strong>{selectedAsset.criticality || 'unknown'}</strong></span><span><button type="button" className="secondary-btn" onClick={() => { window.location.hash = `assets/${encodeURIComponent(selectedAsset.id)}`; }}>View details →</button></span>
+            </section>
+          ) : null}
+
+          <section className="inventory-panel" aria-label="Asset inventory">
+            <div className="inventory-heading"><span>Asset</span><span>Type / IP</span><span>Exposure</span><span>Criticality</span><span>Action</span></div>
+            {assets.length === 0 ? <div className="inventory-empty">No assets to display.</div> : assets.map((asset) => (
+              <button type="button" className={`inventory-row${selectedAssetId === asset.id ? ' selected' : ''}`} key={asset.id} onClick={() => setSelectedAssetId(asset.id)}>
+                <span><b>{asset.name}</b><small>{asset.id}</small></span>
+                <span>{asset.type}<small><br/>{asset.ip || 'No IP'}</small></span>
+                <span>{asset.exposure || 'Unknown'}</span>
+                <span className={`criticality ${(asset.criticality || 'unknown').toLowerCase()}`}>{asset.criticality || 'Unknown'}</span>
+                <span className="row-action" onClick={(event) => { event.stopPropagation(); window.location.hash = `assets/${encodeURIComponent(asset.id)}`; }}>Details →</span>
+              </button>
+            ))}
+          </section>
         </section>
-      </section>
+      </div>
+
+      {activeDrawer ? (
+        <div className="drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveDrawer(null); }}>
+          <aside className="drawer" role="dialog" aria-modal="true" aria-label={activeDrawer === 'asset' ? 'Add infrastructure asset' : activeDrawer === 'details' ? 'Asset details and vulnerability search' : 'Create connection'}>
+            <div className="drawer-header"><div><p className="eyebrow">Network twin</p><h2>{activeDrawer === 'asset' ? 'Add Infrastructure Asset' : activeDrawer === 'details' ? 'Asset Details' : 'Create Connection'}</h2></div><button type="button" className="drawer-close" onClick={() => setActiveDrawer(null)} aria-label="Close">×</button></div>
+            {activeDrawer === 'details' ? (
+              <div style={{marginTop:16}}>
+                <AssetPanel
+                  asset={selectedAsset}
+                  onClose={() => setActiveDrawer(null)}
+                  onAssetUpdated={() => void loadGraph(true)}
+                />
+              </div>
+            ) : activeDrawer === 'asset' ? (
+              <form className="twin-form" style={{marginTop:18}} onSubmit={handleAssetSubmit}>
+                <div className="form-grid">
+                  <label><span>Asset ID *</span><input value={assetForm.id} onChange={(e) => setAssetForm({ ...assetForm, id:e.target.value })} placeholder="web-02" required/></label>
+                  <label><span>Name *</span><input value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name:e.target.value })} placeholder="Secondary Web Server" required/></label>
+                  <label><span>Type *</span><input value={assetForm.type} onChange={(e) => setAssetForm({ ...assetForm, type:e.target.value })} placeholder="web_server" required/></label>
+                  <label><span>IP address</span><input value={assetForm.ip} onChange={(e) => setAssetForm({ ...assetForm, ip:e.target.value })} placeholder="10.0.1.20"/></label>
+                  <label><span>Operating system</span><input value={assetForm.os} onChange={(e) => setAssetForm({ ...assetForm, os:e.target.value })} placeholder="Ubuntu 24.04"/></label>
+                  <label><span>Ports</span><input value={assetForm.ports} onChange={(e) => setAssetForm({ ...assetForm, ports:e.target.value })} placeholder="80, 443"/></label>
+                  <label><span>Exposure</span><input value={assetForm.exposure} onChange={(e) => setAssetForm({ ...assetForm, exposure:e.target.value })} placeholder="public / internal"/></label>
+                  <label><span>Criticality</span><input value={assetForm.criticality} onChange={(e) => setAssetForm({ ...assetForm, criticality:e.target.value })} placeholder="low / medium / high / critical"/></label>
+                </div>
+                {assetFormError ? <p className="form-message error" role="alert">{assetFormError}</p>:null}{assetFormMessage ? <p className="form-message success">{assetFormMessage}</p>:null}
+                <button type="submit" className="primary-btn" disabled={assetSubmitting}>{assetSubmitting?'Adding asset…':'Add asset'}</button>
+              </form>
+            ) : (
+              <form className="twin-form" style={{marginTop:18}} onSubmit={handleConnectionSubmit}>
+                <div className="form-grid">
+                  <label><span>Source asset *</span><select value={connectionForm.source} onChange={(e)=>setConnectionForm({...connectionForm,source:e.target.value})} required><option value="">Select source</option>{assets.map(a=><option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}</select></label>
+                  <label><span>Target asset *</span><select value={connectionForm.target} onChange={(e)=>setConnectionForm({...connectionForm,target:e.target.value})} required><option value="">Select target</option>{assets.map(a=><option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}</select></label>
+                  <label><span>Protocol</span><input value={connectionForm.protocol} onChange={(e)=>setConnectionForm({...connectionForm,protocol:e.target.value})} placeholder="tcp"/></label>
+                  <label><span>Port</span><input value={connectionForm.port} onChange={(e)=>setConnectionForm({...connectionForm,port:e.target.value})} placeholder="443" inputMode="numeric"/></label>
+                  <label><span>Allowed</span><select value={connectionForm.allowed} onChange={(e)=>setConnectionForm({...connectionForm,allowed:e.target.value})}><option value="true">Allowed</option><option value="false">Denied</option><option value="unknown">Unknown</option></select></label>
+                  <label className="span-2"><span>Evidence</span><input value={connectionForm.evidence} onChange={(e)=>setConnectionForm({...connectionForm,evidence:e.target.value})} placeholder="Firewall rule / security group"/></label>
+                </div>
+                {connectionFormError?<p className="form-message error" role="alert">{connectionFormError}</p>:null}{connectionFormMessage?<p className="form-message success">{connectionFormMessage}</p>:null}
+                <button type="submit" className="primary-btn" disabled={connectionSubmitting || assets.length<2}>{connectionSubmitting?'Creating connection…':'Create connection'}</button>
+                {assets.length<2?<p className="form-help">Add at least two assets to create a connection.</p>:null}
+              </form>
+            )}
+          </aside>
+        </div>
+      ) : null}
     </main>
   );
 }
